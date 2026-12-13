@@ -9,6 +9,7 @@ export function bindInput(root, dispatch) {
     const key = event.key.toLowerCase();
     if (key >= "1" && key <= "9") dispatch("hotkey-card", { index: String(Number(key) - 1) }, event);
     else if (key === "e" || key === "enter") dispatch("end-turn", {}, event);
+    else if (key === "g") dispatch("gust", {}, event);
     else if (key === "m") dispatch("toggle-map", {}, event);
     else if (key === "q" || key === "tab") { event.preventDefault(); dispatch("cycle-target", {}, event); }
     else if (key === "escape") dispatch("close-map", {}, event);

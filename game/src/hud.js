@@ -10,7 +10,7 @@ export function routePillHtml(state) {
   const floors = state.map.length;
   const dots = state.map.map((_, f) =>
     `<span class="route-dot${f < state.floor ? " done" : f === state.floor ? " here" : ""}"></span>`).join("");
-  return `<span class="hud-chip route" title="Route progress — press M for the full branching map">🗺 Floor ${state.floor + 1}/${floors} <span class="route-dots">${dots}</span> → 🦋 Frostmoth</span>`;
+  return `<span class="hud-chip route" title="Route progress to Madame Frostmoth — press M for the full branching map">🗺 Floor ${state.floor + 1}/${floors} <span class="route-dots">${dots}</span> → 🦋</span>`;
 }
 export function weatherPillHtml(state) {
   const weather = state.battle && state.screen === "battle" ? state.battle.weather : weatherForFloor(state.seed, state.floor);

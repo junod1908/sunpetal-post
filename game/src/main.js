@@ -2,7 +2,7 @@
 // No title screen: Pip, the foe, its intent bubble, your hand and the route are
 // all readable in the first three seconds. ?seed=N replays a run; ?shot= stages scenes.
 import { newRun, say, makeCardInstance, addFloater, addPetalBurst } from "./state.js";
-import { startBattle, playCard, endTurn, useTonic, makeEnemy } from "./battle.js";
+import { startBattle, playCard, requestEndTurn, toggleGust, gustRedraw, useTonic, makeEnemy } from "./battle.js";
 import { weatherForFloor } from "./weather.js";
 import { bloomOrderFor, possibleBloomOrders } from "./effects.js";
 import { takeDraftCard, skipDraft } from "./draft.js";
@@ -64,10 +64,16 @@ function freshRun(newSeed) {
 function dispatch(action, data) {
   const index = Number.parseInt(data.index ?? "", 10);
   switch (action) {
-    case "play-card": if (playCard(state, index)) render(); break;
+    case "play-card":
+      // With Gust armed, clicking a hand card redraws it instead of playing it.
+      if (state.battle?.gustArmed) { if (gustRedraw(state, index)) render(); }
+      else if (playCard(state, index)) render();
+      break;
+    case "gust": if (toggleGust(state)) render(); break;
     case "hotkey-card":
       if (state.mapOverlay) break;
-      if (state.screen === "battle" && playCard(state, index)) render();
+      if (state.screen === "battle" && state.battle?.gustArmed) { if (gustRedraw(state, index)) render(); }
+      else if (state.screen === "battle" && playCard(state, index)) render();
       else if (state.screen === "draft" && index < 3) { takeDraftCard(state, index); render(); }
       break;
     case "target-enemy":
@@ -81,7 +87,7 @@ function dispatch(action, data) {
       render();
       break;
     }
-    case "end-turn": if (!state.mapOverlay && state.screen === "battle" && endTurn(state)) render(); break;
+    case "end-turn": if (!state.mapOverlay && state.screen === "battle" && requestEndTurn(state)) render(); break;
     case "use-tonic": if (useTonic(state, index)) render(); break;
     case "draft-pick": takeDraftCard(state, index); render(); break;
     case "draft-skip": skipDraft(state); render(); break;
@@ -158,11 +164,11 @@ function stageShotScene(state, shot) {
   if (shot === "boss") {
     advanceToFloor(11); richDeck();
     state.hp = 44;
-    startBattle(state, "boss"); // floor 12 is always Frosty: Blooms deal +4
+    startBattle(state, "boss"); // floor 12 is always Frosty: Blooms +4, Powers cost 1 less (Golden Hour shows 1)
     const b = state.battle;
-    b.enemies[0].hp = 74; b.enemies[0].maxHp = 165; // below half: phase 2, +2 Strength
+    b.enemies[0].hp = 74; b.enemies[0].maxHp = 165; // below half: phase 2, hits +5
     b.enemies[0].phase2 = true; b.enemies[0].str = 2;
-    b.enemies[0].intent = { kind: "charge", amount: 22 }; // bubble previews the true 24
+    b.enemies[0].intent = { kind: "charge", amount: 29 }; // 24 base +2 floor +3 phase 2; bubble previews the true 31
     b.enemies[0].vuln = 2; b.enemies[0].poison = 4;
     b.hand = ["rainbow-arc", "second-bloom", "golden-hour", "sunletter-surge", "dew-drop"].map((id) => makeCardInstance(id));
     b.energy = 3; b.block = 9; b.str = 2; b.bloomBonus = 3;

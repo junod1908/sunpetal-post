@@ -1,15 +1,20 @@
 // weather.js — every floor of the route has a forecast, shown on the map before
-// you commit to a room, and the weather really bends the battle numbers:
-//   Sunny  ☀  Strike cards deal +2 damage
-//   Rainy  🌧  Skill cards gain +3 Block, Poison ticks +1 harder
-//   Frosty ❄  Bloom Chains deal +4 damage
-//   Windy  💨  draw +1 on turn one, enemy hits land for 1 less
+// you commit to a room, and the weather bends more than numbers: each sky also
+// changes a LINE of play, so the same hand plays differently floor to floor:
+//   Sunny  ☀  Strike cards deal +2 damage; a Strike KO refunds 1 Energy
+//             (once per turn) — finishing a foe funds the rest of the turn.
+//   Rainy  🌧  Skill cards gain +3 Block, Poison ticks +1 harder, and leftover
+//             Block CARRIES into next turn — stacking Block is a savings plan.
+//   Frosty ❄  Bloom Chains deal +4 damage and Power cards cost 1 less
+//             (min 0) — the Bloom order itself gets cheaper to start.
+//   Windy  💨  draw +1 on turn one, enemy hits land for 1 less, and the GUST
+//             button redraws 1 card of your choice once per turn.
 // Floor 1 is always Sunny (a gentle start); the boss floor is always Frosty.
 export const WEATHERS = {
-  sunny: { id: "sunny", icon: "☀", name: "SUNNY", rule: "Strikes +2", longRule: "Strike cards deal +2 damage" },
-  rainy: { id: "rainy", icon: "🌧", name: "RAINY", rule: "Skills +3 Block", longRule: "Skill cards gain +3 Block, Poison ticks +1" },
-  frosty: { id: "frosty", icon: "❄", name: "FROSTY", rule: "Blooms +4", longRule: "Bloom Chains deal +4 damage" },
-  windy: { id: "windy", icon: "💨", name: "WINDY", rule: "Draw +1, hits −1", longRule: "Draw +1 on turn one, enemy hits land for 1 less" },
+  sunny: { id: "sunny", icon: "☀", name: "SUNNY", rule: "Strikes +2 · KO +1⚡", longRule: "Strike cards deal +2 damage; a Strike KO refunds 1 Energy (once per turn)" },
+  rainy: { id: "rainy", icon: "🌧", name: "RAINY", rule: "Skills +3 Block · Block carries", longRule: "Skill cards gain +3 Block, Poison ticks +1, and leftover Block carries to next turn" },
+  frosty: { id: "frosty", icon: "❄", name: "FROSTY", rule: "Blooms +4 · Powers −1⚡", longRule: "Bloom Chains deal +4 damage and Power cards cost 1 less Energy" },
+  windy: { id: "windy", icon: "💨", name: "WINDY", rule: "Draw +1 · hits −1 · Gust redraw", longRule: "Draw +1 on turn one, enemy hits land for 1 less, and Gust redraws 1 card each turn" },
 };
 const WEATHER_ORDER = ["sunny", "rainy", "frosty", "windy"];
 
@@ -45,4 +50,15 @@ export function weatherPoisonTickBonus(weatherId) { return weatherId === "rainy"
 export function weatherFirstTurnDrawBonus(weatherId) { return weatherId === "windy" ? 1 : 0; }
 export function applyWeatherToEnemyHit(weatherId, baseDamage) {
   return weatherId === "windy" ? Math.max(0, baseDamage - 1) : baseDamage;
+}
+// The line-of-play rules: one named check per sky, called from battle/render.
+export function weatherBlockCarries(weatherId) { return weatherId === "rainy"; }
+export function weatherHasGust(weatherId) { return weatherId === "windy"; }
+export function weatherStrikeKoRefund(weatherId) { return weatherId === "sunny" ? 1 : 0; }
+// What a card actually costs under this sky. X stays X; Frosty Powers cost 1
+// less (never below 0), so the card face, canPlay and the energy spent agree.
+export function weatherEffectiveCost(weatherId, def) {
+  if (def.cost === "X") return "X";
+  if (weatherId === "frosty" && def.type === "Power") return Math.max(0, def.cost - 1);
+  return def.cost;
 }

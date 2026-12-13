@@ -2,7 +2,8 @@
 // the ORDER of your three card types names the Bloom and pays its own bonus.
 import { addFloater, addPetalBurst, say } from "./state.js";
 import { sfx } from "./audio.js";
-import { applyWeatherToEnemyHit, applyWeatherToStrike, weatherBloomDamageBonus, weatherSkillBlockBonus } from "./weather.js";
+import { applyWeatherToStrike, weatherBloomDamageBonus, weatherSkillBlockBonus } from "./weather.js";
+import { previewEnemyHit } from "./intents.js";
 
 export const PIP_X = 185;
 export function enemyX(index, count) {
@@ -18,12 +19,6 @@ export function biggestIncomingHit(state) {
 }
 export function incomingDamage(state) {
   return aliveEnemies(state).reduce((sum, e) => sum + (e.intent && e.intent.kind === "attack" ? previewEnemyHit(state, e) : 0), 0);
-}
-export function previewEnemyHit(state, enemy) {
-  let dmg = enemy.intent.amount + enemy.str;
-  if (enemy.weak > 0) dmg = Math.floor(dmg * 0.75);
-  if (state.battle.vuln > 0) dmg = Math.floor(dmg * 1.5);
-  return applyWeatherToEnemyHit(state.battle.weather, dmg); // Windy blunts every hit by 1
 }
 export function damageEnemy(state, index, base, { ignoreBlock = false, silent = false } = {}) {
   const b = state.battle; const enemy = b.enemies[index];
@@ -43,6 +38,16 @@ export function damageEnemy(state, index, base, { ignoreBlock = false, silent = 
     if (dealt > 0) addFloater(state, `-${dealt}`, x, 205, dealt >= 14 ? "dmg big" : "dmg");
     else addFloater(state, "BLOCKED", x, 205, "blocked");
     if (enemy.hp <= 0) { addFloater(state, "💫 KO!", x, 148, "info"); say(state, `${enemy.name} is knocked out!`); }
+  }
+  // Boss phase two triggers the moment she crosses half HP — even mid player
+  // turn — so the chip, her Strength and the intent bubble all tell the truth
+  // at once: +2 Strength and +3 intent amount = her hits land for 5 more.
+  if (enemy.boss && !enemy.phase2 && enemy.hp > 0 && enemy.hp <= enemy.maxHp / 2) {
+    enemy.phase2 = true;
+    enemy.str += 2;
+    if (enemy.intent && (enemy.intent.kind === "attack" || enemy.intent.kind === "charge")) enemy.intent.amount += 3;
+    addFloater(state, "❄ PHASE 2 · hits +5!", x, 148, "info");
+    say(state, `${enemy.name} shrieks — phase 2! Her hits land for 5 more.`);
   }
   return dealt;
 }
@@ -171,8 +176,12 @@ export function bloomOrderFor(typesPlayed) {
 // the tracker previews these so the order you are building toward is visible.
 export function possibleBloomOrders(typesPlayed) {
   const remaining = ["Strike", "Skill", "Power"].filter((t) => !typesPlayed.includes(t));
+  // Every completion of the sequence: 6 orders from scratch, 2 after one
+  // type, 1 after two — each with its named order actually resolved.
   const completions = remaining.length <= 1 ? [remaining]
-    : [[remaining[0], remaining[1]], [remaining[1], remaining[0]]];
+    : remaining.flatMap((first) => remaining.filter((t) => t !== first)
+        .map((second) => remaining.length === 2 ? [first, second]
+          : [first, second, remaining.find((t) => t !== first && t !== second)]));
   return completions.map((tail) => {
     const sequence = [...typesPlayed, ...tail];
     return { sequence, finisher: sequence[2], order: BLOOM_ORDERS[sequence.join(",")] };
@@ -206,8 +215,11 @@ export function maybeBloom(state, finisherType) {
   };
   addPetalBurst(state, 640, 240);
   b.energy += energy; b.block += block;
-  if (order && order.vulnAll) aliveEnemies(state).forEach((e) => { e.vuln += order.vulnAll; });
   damageAllEnemies(state, dmg);
+  // Thorn Finale's Vulnerable lands AFTER the Bloom damage, so the preview,
+  // the banner and the number that actually lands are the same number; the
+  // Vulnerable then pays off on the cards that follow, not on the Bloom itself.
+  if (order && order.vulnAll) aliveEnemies(state).forEach((e) => { e.vuln += order.vulnAll; });
   if (lance > 0 && b.enemies[b.targetIdx] && b.enemies[b.targetIdx].hp > 0) damageEnemy(state, b.targetIdx, lance);
   if (heal > 0) healPlayer(state, heal);
   if (draw) drawCards(state, draw);

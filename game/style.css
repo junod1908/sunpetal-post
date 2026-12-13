@@ -42,10 +42,10 @@
   button:disabled { cursor: default; opacity: .55; }
 
   /* ---------- HUD bar: route pill + weather pill ---------- */
-  #hudbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; z-index: 29; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  #hudbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; z-index: 29; display: flex; align-items: center; gap: 6px; padding: 0 10px;
     background: linear-gradient(rgba(255,253,240,.96), rgba(255,253,240,.82) 78%, rgba(255,253,240,.25)); border-bottom: 3px solid #e8b93b; font-weight: 800; font-size: 15px; }
-  #hudbar .title { font-size: 18px; font-weight: 900; color: #c75100; letter-spacing: .02em; white-space: nowrap; }
-  .hud-chip { background: rgba(255,255,255,.92); border: 2px solid #d9c98a; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  #hudbar .title { font-size: 17px; font-weight: 900; color: #c75100; letter-spacing: .02em; white-space: nowrap; }
+  .hud-chip { background: rgba(255,255,255,.92); border: 2px solid #d9c98a; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
   .hud-chip.hp { border-color: #e35d6a; color: #b01e2e; }
   .hud-chip.gold { border-color: #e8b93b; color: #8a5a00; }
   .hud-chip.route { border-color: #57b93c; color: #2e6b1e; background: #f2ffe8; }
@@ -53,13 +53,13 @@
   .route-dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: #d9e8c8; border: 1.5px solid #9cc47e; }
   .route-dot.done { background: #57b93c; border-color: #2e8b1e; }
   .route-dot.here { background: #ffd93b; border-color: #e07b00; box-shadow: 0 0 0 2.5px rgba(255,180,0,.5); }
-  .hud-chip.weather { font-weight: 900; font-size: 15px; padding: 3px 11px; border-width: 3px; }
+  .hud-chip.weather { font-weight: 900; font-size: 14px; padding: 3px 9px; border-width: 3px; }
   .hud-chip.weather.sunny { background: #fff3b0; border-color: #f59e00; color: #8a5200; }
   .hud-chip.weather.rainy { background: #d8ecff; border-color: #2f7fc4; color: #14507f; }
   .hud-chip.weather.frosty { background: #e3f4ff; border-color: #5aa7d6; color: #2f6f9f; }
   .hud-chip.weather.windy { background: #e2f7ee; border-color: #26a69a; color: #00695c; }
   #hudbar .spacer { flex: 1; }
-  .hud-btn { background: #fff; border: 2px solid #8a5a00; color: #8a5a00; font-weight: 900; font-size: 13px; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .hud-btn { background: #fff; border: 2px solid #8a5a00; color: #8a5a00; font-weight: 900; font-size: 13px; border-radius: 999px; padding: 4px 8px; flex: none; white-space: nowrap; }
   .hud-btn:hover { background: #fff3c4; }
   .relic-row { display: flex; gap: 4px; }
   .relic-chip { width: 30px; height: 30px; border-radius: 50%; background: #fff7d6; border: 2px solid #e8b93b; display: flex; align-items: center; justify-content: center; font-size: 16px; }
@@ -110,8 +110,6 @@
   @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-13px) rotate(-2deg); } 55% { transform: translateX(11px) rotate(2deg); } 80% { transform: translateX(-6px); } }
   @keyframes flash { 0% { filter: brightness(2.4) saturate(.2); } 100% { filter: none; } }
   .fighter.dead { opacity: .25; filter: grayscale(1); }
-  .vs-badge { position: absolute; left: 50%; top: 168px; transform: translateX(-50%); z-index: 4; background: #e23b3b; color: #fff; font-weight: 900;
-    font-size: 17px; border-radius: 999px; padding: 3px 16px; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3); letter-spacing: .06em; }
 
   /* ---------- hint + hand ---------- */
   #hint { position: absolute; left: 50%; transform: translateX(-50%); top: 430px; z-index: 20; background: rgba(33,51,28,.92); color: #fffbe8;
@@ -123,14 +121,15 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; color: #7a4d00; }
   #energy-orb .num { font-size: 40px; font-weight: 900; line-height: 1; }
   #energy-orb .lbl { font-size: 13px; font-weight: 900; letter-spacing: .14em; }
-  #bloom { position: absolute; left: 12px; bottom: 148px; width: 208px; z-index: 22; background: rgba(255,255,255,.96); border: 3px solid #ff8fb5; border-radius: 16px; padding: 7px 9px 9px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
-  #bloom .bloom-title { font-weight: 900; font-size: 15px; color: #c2185b; letter-spacing: .05em; }
-  #bloom .petals { display: flex; gap: 4px; margin-top: 5px; }
-  .petal { flex: 1; font-size: 10.5px; font-weight: 900; border-radius: 999px; padding: 3px 1px; border: 2px dashed #c9b8a3; color: #9a8a70; background: #fffdf4; white-space: nowrap; }
+  #bloom { position: absolute; left: 8px; bottom: 144px; width: 204px; z-index: 22; background: rgba(255,255,255,.96); border: 3px solid #ff8fb5; border-radius: 16px; padding: 5px 9px 7px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+  #bloom .bloom-title { font-weight: 900; font-size: 14px; color: #c2185b; letter-spacing: .05em; }
+  #bloom .petals { display: flex; gap: 4px; margin-top: 3px; }
+  .petal { flex: 1; font-size: 10px; font-weight: 900; border-radius: 999px; padding: 3px 1px; border: 2px dashed #c9b8a3; color: #9a8a70; background: #fffdf4; white-space: nowrap; }
   .petal-num { background: #fff; color: #c2185b; border-radius: 50%; padding: 0 3.5px; font-size: 10px; margin-left: 2px; }
-  .bloom-next { margin-top: 6px; font-size: 14.5px; font-weight: 900; color: #6a1b9a; line-height: 1.25; }
-  .bloom-next small { display: block; font-size: 12px; font-weight: 800; color: #8a6d3b; }
+  .bloom-next { margin-top: 4px; font-size: 14px; font-weight: 900; color: #6a1b9a; line-height: 1.2; }
+  .bloom-next small { display: block; font-size: 11.5px; font-weight: 800; color: #8a6d3b; line-height: 1.2; }
   .bloom-next.bloomed { color: #c2185b; font-size: 16px; }
+  .bloom-next small.bloom-total { color: #c2185b; font-size: 12.5px; margin-top: 2px; }
   .petal.lit-Strike { background: #ff6b5e; border: 2px solid #c62828; color: #fff; }
   .petal.lit-Skill { background: #26a69a; border: 2px solid #00695c; color: #fff; }
   .petal.lit-Power { background: #ab6ee8; border: 2px solid #6a1b9a; color: #fff; }
@@ -179,6 +178,17 @@
   #tonics { position: absolute; left: 152px; bottom: 24px; z-index: 22; display: flex; flex-direction: column; gap: 6px; }
   .tonic { width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,.95); border: 3px solid #0e7fc4; font-size: 26px; }
   .tonic.empty { border-style: dashed; border-color: #b9c4ad; opacity: .6; font-size: 15px; color: #8a9a7a; font-weight: 900; }
+
+  #endturn.armed { background: linear-gradient(#ff8a5e, #e23b3b); color: #fff; font-size: 18px; animation: intentBob2 1s ease-in-out infinite; }
+  #gust { background: linear-gradient(#c8f2e2, #26a69a); border: 4px solid #fff; border-radius: 18px; color: #004d40;
+    font-size: 19px; font-weight: 900; padding: 8px 6px; box-shadow: 0 8px 20px rgba(0,105,92,.45); letter-spacing: .02em; }
+  #gust small { display: block; font-size: 11px; font-weight: 800; }
+  #gust:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
+  #gust.armed { background: linear-gradient(#ffd93b, #f59e00); color: #5c3a00; }
+  .card.gust-target { cursor: pointer; box-shadow: 0 0 0 4px #26a69a, 0 8px 18px rgba(60,40,0,.35); }
+  .card.gust-target:hover { transform: translateY(-26px) scale(1.06); }
+  .card .cost.discounted { background: radial-gradient(circle at 35% 30%, #e3f4ff, #7cc4ee 60%, #2f8fc4); color: #0d3a56; }
+  .weather-badge.frosty { background: #e3f4ff; border-color: #5aa7d6; color: #2f6f9f; }
 
   /* ---------- banners & floaters ---------- */
   #banner { position: absolute; left: 40%; top: 172px; transform: translate(-50%,-50%); z-index: 40; text-align: center; pointer-events: none;

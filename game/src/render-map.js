@@ -39,7 +39,7 @@ export function fullMapHtml(state, picking) {
     nodes += `<div class="map-node ${cls}" style="left:${p.x}px;top:${p.y}px" ${canPick ? `data-action="pick-node" data-id="${node.id}"` : ""} title="Floor ${node.floor + 1}: ${label} — ${weather.icon} ${weather.name}: ${weather.longRule}">${icon}<span class="mlbl">${label}</span><span class="wx-badge ${weather.id}" title="${weather.name}: ${weather.longRule}">${weather.icon}</span></div>`;
   }
   const heading = picking ? "🗺 Choose Pip's next room" : "🗺 The road to the bell tower";
-  const legend = "Forecast badges: ☀ Sunny Strikes +2 · 🌧 Rainy Skills +3 Block · ❄ Frosty Blooms +4 · 💨 Windy draw +1, hits −1";
+  const legend = "Forecast: ☀ Sunny Strikes +2, KO +1⚡ · 🌧 Rainy Skills +3 Block, Block carries · ❄ Frosty Blooms +4, Powers −1⚡ · 💨 Windy draw +1, hits −1, Gust redraw";
   const sub = picking
     ? `Glowing rooms are reachable. ⚔ Battle · 👑 Elite (relic!) · 🌳 Rest · 🧺 Shop · ❓ Event · 🦋 Boss<br>${legend}`
     : `You are the bee. The Frostmoth waits at the tower. Press M or MAP to return.<br>${legend}`;
