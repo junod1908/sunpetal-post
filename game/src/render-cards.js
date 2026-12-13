@@ -15,7 +15,7 @@ export function cardHtml(inst, { cls = "", attrs = "", hotkey = null, playable =
     <div class="cicon">${def.icon}</div>
     <div class="cname">${esc(def.name)}</div>
     <div class="ctext">${esc(def.text)}</div>
-    <div class="crarity ${def.rarity}">◆ ${def.rarity.toUpperCase()} ◆</div>
+    <div class="crarity ${def.rarity}">◆ ${def.rarity.toUpperCase()} · ${def.target === "all" ? "→ ALL" : def.target === "enemy" ? "→ ENEMY" : "→ PIP"} ◆</div>
   </div>`;
 }
 export function deckGridHtml(state, action) {

@@ -63,10 +63,10 @@ export function battleHtml(state) {
   const hint = b.busy
     ? `🌙 Enemy turn — watch the bubbles come true…`
     : charging
-      ? `⚠️ <b>${esc(charging.name)}</b> is charging a <b>${charging.intent.amount}-damage</b> hit for next turn — burst it down or stack Block!`
+      ? `⚠️ <b>${esc(charging.name)}</b> is charging a <b>${previewEnemyHit(state, charging)}-damage</b> hit for next turn — burst it down or stack Block!`
       : incoming > 0
-      ? `Play cards, then <b>END TURN</b> — block the incoming <b>${incoming} damage</b>! ${b.bloomed ? "🌸 Bloomed!" : "Strike + Skill + Power = 🌸 BLOOM"}`
-      : `No hit coming — go all-out, then <b>END TURN</b>. ${b.bloomed ? "🌸 Bloomed!" : "Strike + Skill + Power = 🌸 BLOOM"}`;
+      ? `Play cards, then <b>END TURN</b> — block the incoming <b>${incoming} damage</b>! ${b.bloomed ? "🌸 Bloomed — Relay pays off!" : "🌸 Bloom finisher = bonus"}`
+      : `No hit coming — go all-out, then <b>END TURN</b>. ${b.bloomed ? "🌸 Bloomed — Relay pays off!" : "🌸 Bloom finisher = bonus"}`;
   return `
   <div id="field">${pip}${state.banner ? "" : '<div class="vs-badge">⚔ VS ⚔</div>'}${foes}</div>
   <div id="hint">${hint}</div>

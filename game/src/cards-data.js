@@ -1,4 +1,4 @@
-// cards-data.js — the 32-card pool. fx is a list of [op, amount] the effects engine runs;
+// cards-data.js — the 36-card pool. fx is a list of [op, amount] the effects engine runs;
 // up overrides cost/fx/text when the card is upgraded at a rest tree.
 export const CARDS = [
   // --- starters & commons ---
@@ -100,9 +100,22 @@ export const CARDS = [
   { id: "final-delivery", name: "Final Delivery", cost: 2, type: "Strike", rarity: "Rare", icon: "📬", target: "enemy",
     text: "Deal 12 damage. Double it if the enemy is Vulnerable.", fx: [["dmgVulnDouble", 12]],
     up: { text: "Deal 16 damage. Double it if the enemy is Vulnerable.", fx: [["dmgVulnDouble", 16]] } },
+  // --- synergy cards: they pay off the Bloom Chain, statuses and type order ---
+  { id: "petal-relay", name: "Petal Relay", cost: 1, type: "Skill", rarity: "Uncommon", icon: "🏵️", target: "self",
+    text: "Draw 2. If you Bloomed this turn, gain 1 Energy.", fx: [["draw", 2], ["energyIfBloomed", 1]],
+    up: { text: "Draw 3. If you Bloomed this turn, gain 1 Energy.", fx: [["draw", 3], ["energyIfBloomed", 1]] } },
+  { id: "bramble-post", name: "Bramble Post", cost: 1, type: "Power", rarity: "Uncommon", icon: "🌿", target: "self",
+    text: "Gain 4 Block for each card type played this turn.", fx: [["blockPerType", 4]],
+    up: { text: "Gain 6 Block for each card type played this turn.", fx: [["blockPerType", 6]] } },
+  { id: "sunletter-surge", name: "Sunletter Surge", cost: 2, type: "Strike", rarity: "Rare", icon: "💌", target: "enemy",
+    text: "Deal 7 damage, +4 for each status on the enemy.", fx: [["dmgPerStatus", 7]],
+    up: { text: "Deal 10 damage, +5 for each status on the enemy.", fx: [["dmgPerStatus", 10]] } },
+  { id: "second-bloom", name: "Second Bloom", cost: 0, type: "Skill", rarity: "Rare", icon: "🌷", target: "self",
+    text: "If you Bloomed this turn, Bloom again. Exhaust.", fx: [["rebloom", 6]], exhaust: true,
+    up: { text: "If you Bloomed this turn, Bloom again, +4. Exhaust.", fx: [["rebloom", 10]] } },
 ];
 export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
-export const STARTER_DECK = ["sun-jab", "sun-jab", "sun-jab", "sun-jab", "petal-guard", "petal-guard", "petal-guard", "spark-pollen", "honey-snare", "dawn-chorus"]; // one Power so Bloom can fire in battle 1
+export const STARTER_DECK = ["sun-jab", "sun-jab", "sun-jab", "sun-jab", "petal-guard", "petal-guard", "bloom-ward", "spark-pollen", "honey-snare", "dawn-chorus"]; // two Powers: Bloom is a plan from battle 1, not a lucky draw
 export function cardDef(instance) {
   const base = CARD_BY_ID[instance.id];
   if (!instance.up || !base.up) return base;

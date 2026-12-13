@@ -1,4 +1,4 @@
-// battle.js — turns, energy, intents and the Bloom Chain, start to victory screen.
+// battle.js — turns, energy, intents and the Bloom Chain (finisher decides the bonus).
 import { CONFIG } from "./config.js";
 import { cardDef } from "./cards-data.js";
 import { ENEMIES, poolForFloor, ELITE_POOL } from "./enemies-data.js";
@@ -72,11 +72,12 @@ export function playCard(state, handIndex) {
   }
   sfx.card();
   say(state, `Pip plays ${def.name}.`);
+  const isNewType = !b.typesPlayed.includes(def.type);
+  if (isNewType) b.typesPlayed.push(def.type); // before fx: type-counting cards count themselves
   applyCardFx(state, def, b.targetIdx, xSpent);
   (def.exhaust || def.type === "Power" ? b.exhaust : b.discard).push(inst);
   state.cardsPlayed += 1;
-  if (!b.typesPlayed.includes(def.type)) b.typesPlayed.push(def.type);
-  maybeBloom(state);
+  maybeBloom(state, def.type); // finisher = the type that completed Strike+Skill+Power
   checkBattleEnd(state);
   return true;
 }
@@ -162,7 +163,7 @@ function actNext(state, queue, step) {
     if (intent.kind === "attack") damagePlayer(state, previewEnemyHit(state, enemy), enemy.name);
     else if (intent.kind === "defend") { enemy.block += intent.amount; addFloater(state, `🛡 +${intent.amount}`, enemyX(queue[step], b.enemies.length), 300, "blocked"); sfx.block(); }
     else if (intent.kind === "buff") { enemy.str += intent.amount; addFloater(state, `💪 +${intent.amount} STR`, enemyX(queue[step], b.enemies.length), 300, "info"); }
-    else if (intent.kind === "debuff") { b.weak += intent.amount; if (intent.amount >= 2) b.vuln += 1; addFloater(state, `🍯 Weak ${intent.amount}`, PIP_X, 300, "info"); }
+    else if (intent.kind === "debuff") { b.weak += intent.amount; b.debuffFresh = true; if (intent.amount >= 2) b.vuln += 1; addFloater(state, `🍯 Weak ${intent.amount}`, PIP_X, 300, "info"); }
     else if (intent.kind === "charge") { enemy.block += 6; addFloater(state, "❄ gathering frost…", enemyX(queue[step], b.enemies.length), 300, "info"); }
     // Boss phase two: below half HP the Frostmoth stops playing nice.
     if (enemy.boss && !enemy.phase2 && enemy.hp <= enemy.maxHp / 2) {
@@ -180,8 +181,12 @@ function finishEnemyTurn(state) {
   const b = state.battle;
   state.banner = null;
   if (state.hp <= 0) { b.busy = false; checkBattleEnd(state); state.render && state.render(); return; }
-  b.enemies.forEach((e) => { e.weak = Math.max(0, e.weak - 1); e.vuln = Math.max(0, e.vuln - 1); });
-  b.weak = Math.max(0, b.weak - 1); b.vuln = Math.max(0, b.vuln - 1);
+  b.enemies.forEach((e) => {
+    if (e.intent && e.intent.kind === "charge") return; // weak/vuln must survive to the charged hit
+    e.weak = Math.max(0, e.weak - 1); e.vuln = Math.max(0, e.vuln - 1);
+  });
+  if (b.debuffFresh) b.debuffFresh = false; // a debuff landed this enemy turn ticks from the next one
+  else { b.weak = Math.max(0, b.weak - 1); b.vuln = Math.max(0, b.vuln - 1); }
   b.turn += 1;
   b.block = 0;
   b.energy = b.maxEnergy;

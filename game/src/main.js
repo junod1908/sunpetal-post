@@ -62,6 +62,7 @@ function dispatch(action, data) {
   switch (action) {
     case "play-card": if (playCard(state, index)) render(); break;
     case "hotkey-card":
+      if (state.mapOverlay) break;
       if (state.screen === "battle" && playCard(state, index)) render();
       else if (state.screen === "draft" && index < 3) { takeDraftCard(state, index); render(); }
       break;
@@ -76,7 +77,7 @@ function dispatch(action, data) {
       render();
       break;
     }
-    case "end-turn": if (state.screen === "battle" && endTurn(state)) render(); break;
+    case "end-turn": if (!state.mapOverlay && state.screen === "battle" && endTurn(state)) render(); break;
     case "use-tonic": if (useTonic(state, index)) render(); break;
     case "draft-pick": takeDraftCard(state, index); render(); break;
     case "draft-skip": skipDraft(state); render(); break;
@@ -103,6 +104,7 @@ function dispatch(action, data) {
 state.render = render;
 bindInput(app, dispatch);
 if (shot) {
+  document.getElementById("stage").classList.add("shot");
   stageShot(state, shot);
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { window.__shotReady = true; }));

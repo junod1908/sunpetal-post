@@ -9,6 +9,11 @@ export function enemyX(index, count) {
   return [665, 915, 1140][index] || 965;
 }
 export function aliveEnemies(state) { return state.battle.enemies.filter((e) => e.hp > 0); }
+export function biggestIncomingHit(state) {
+  // Mirror Dew's promise: the single biggest hit coming, charge included.
+  return aliveEnemies(state).reduce((max, e) => Math.max(max,
+    e.intent && (e.intent.kind === "attack" || e.intent.kind === "charge") ? previewEnemyHit(state, e) : 0), 0);
+}
 export function incomingDamage(state) {
   return aliveEnemies(state).reduce((sum, e) => sum + (e.intent && e.intent.kind === "attack" ? previewEnemyHit(state, e) : 0), 0);
 }
@@ -95,7 +100,7 @@ export function applyCardFx(state, def, targetIndex, xSpent = 0) {
       case "dmgX": for (let i = 0; i < xSpent; i++) damageEnemy(state, targetIndex, amount + b.str); sfx.hit(); break;
       case "dmgVulnDouble": damageEnemy(state, targetIndex, (target && target.vuln > 0 ? amount * 2 : amount) + b.str); sfx.hit(); break;
       case "block": gainBlock(state, amount); sfx.block(); break;
-      case "blockIncoming": gainBlock(state, Math.max(4, incomingDamage(state)) + amount); sfx.block(); break;
+      case "blockIncoming": gainBlock(state, Math.max(4, biggestIncomingHit(state)) + amount); sfx.block(); break;
       case "draw": drawCards(state, amount); break;
       case "energy": b.energy += amount; addFloater(state, `⚡ +${amount}`, 86, 520, "info"); break;
       case "energyIfWeak": if (target && target.weak > 0) { b.energy += amount; addFloater(state, `⚡ +${amount}`, 86, 520, "info"); } break;
@@ -107,22 +112,46 @@ export function applyCardFx(state, def, targetIndex, xSpent = 0) {
       case "poison": if (target) { target.poison += amount; addFloater(state, `☠ Poison ${amount}`, enemyX(targetIndex, b.enemies.length), 300, "info"); } break;
       case "burn": if (target) { target.burn += amount; addFloater(state, `🔥 Burn ${amount}`, enemyX(targetIndex, b.enemies.length), 300, "info"); } break;
       case "bloomUp": b.bloomBonus += amount; addFloater(state, `✿ Bloom +${amount}`, PIP_X, 150, "info"); break;
+      case "energyIfBloomed": if (b.bloomed) { b.energy += amount; addFloater(state, `⚡ +${amount}`, 86, 520, "info"); } break;
+      case "blockPerType": gainBlock(state, amount * Math.max(1, b.typesPlayed.length)); sfx.block(); break;
+      case "dmgPerStatus": {
+        const statuses = target ? [target.weak, target.vuln, target.poison, target.burn].filter((v) => v > 0).length : 0;
+        damageEnemy(state, targetIndex, amount + statuses * (amount >= 10 ? 5 : 4) + b.str); sfx.hit(); break;
+      }
+      case "rebloom": if (b.bloomed) {
+        const dmg = amount + b.bloomBonus + (state.relics.includes("petal-crown") ? 4 : 0);
+        state.banner = { text: "🌷 SECOND BLOOM! 🌷", sub: `+1 Energy · ${dmg} damage to ALL · +6 Block`, cls: "" };
+        addPetalBurst(state, 640, 300); b.energy += 1; b.block += 6; damageAllEnemies(state, dmg); sfx.bloom();
+        say(state, `Second Bloom! ${dmg} damage to all enemies, +6 Block, +1 Energy.`);
+        setTimeout(() => { if (state.banner && state.banner.text.includes("BLOOM")) { state.banner = null; state.render && state.render(); } }, 1400);
+      } break;
       default: break;
     }
   }
 }
 // BLOOM CHAIN — the heart of the deck: Strike + Skill + Power in one turn.
-export function maybeBloom(state) {
+// The FINISHER (the type that completes the chain) decides the bonus, so the
+// order you play your types is a real decision, not a ritual:
+//   Strike finisher: +6 damage to ALL   Skill finisher: +8 Block
+//   Power finisher: +1 Energy, draw 1
+export function maybeBloom(state, finisherType) {
   const b = state.battle;
   if (b.bloomed || b.typesPlayed.length < 3) return false;
   b.bloomed = true; state.blooms += 1;
-  const dmg = 6 + b.bloomBonus + (state.relics.includes("petal-crown") ? 4 : 0);
-  state.banner = { text: "🌸 BLOOM CHAIN! 🌸", sub: `+1 Energy · ${dmg} damage to ALL · +6 Block`, cls: "" };
+  let dmg = 6 + b.bloomBonus + (state.relics.includes("petal-crown") ? 4 : 0);
+  let block = 6; let energy = 1; let draw = 0;
+  if (finisherType === "Strike") dmg += 6;
+  if (finisherType === "Skill") block += 8;
+  if (finisherType === "Power") { energy += 1; draw = 1; }
+  const finisherNote = finisherType === "Strike" ? "Strike finisher: +6 damage"
+    : finisherType === "Skill" ? "Skill finisher: +8 Block" : "Power finisher: +1 Energy, draw 1";
+  state.banner = { text: "🌸 BLOOM CHAIN! 🌸", sub: `${finisherNote} · ${dmg} damage to ALL · +${block} Block · +${energy} Energy`, cls: "" };
   addPetalBurst(state, 640, 300);
-  b.energy += 1; b.block += 6;
+  b.energy += energy; b.block += block;
   damageAllEnemies(state, dmg);
+  if (draw) drawCards(state, draw);
   sfx.bloom();
-  say(state, `Bloom Chain! ${dmg} damage to all enemies, +6 Block, +1 Energy.`);
+  say(state, `Bloom Chain (${finisherType} finisher)! ${dmg} damage to all enemies, +${block} Block, +${energy} Energy.`);
   setTimeout(() => { if (state.banner && state.banner.text.includes("BLOOM")) { state.banner = null; state.render && state.render(); } }, 1400);
   return true;
 }

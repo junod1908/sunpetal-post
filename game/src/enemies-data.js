@@ -34,7 +34,7 @@ export function intentLabel(intent, trueAmount) {
     case "defend": return `🛡 Blocks ${intent.amount}`;
     case "buff": return `💪 Gains +${intent.amount} Strength`;
     case "debuff": return `🍯 Weakens you ${intent.amount}`;
-    case "charge": return `❄ Charging ${intent.amount}…`;
+    case "charge": return `❄ Charging ${trueAmount ?? intent.amount}…`; // trueAmount = the hit that actually lands
     default: return intent.kind;
   }
 }
