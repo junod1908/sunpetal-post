@@ -9,7 +9,7 @@ export function draftHtml(state) {
   const relic = draft.relic ? RELIC_BY_ID[draft.relic] : null;
   return `<div class="panel">
     <h1>🌻 Victory! Draft a card</h1>
-    <h2>Pick 1 of 3 to grow Pip's deck (now ${state.deck.length} cards) — or skip for 8 gold.${relic ? ` Elite spoil: ${relic.icon} <b>${esc(relic.name)}</b> — ${esc(relic.text)}` : ""}</h2>
+    <h2>Pick 1 of 3 to grow Pip's deck (now ${state.deck.length} cards) — or skip for 8 gold. ❤️ ${state.hp}/${state.maxHp} · 🪙 ${state.gold}${state.relics.length ? ` · Relics ${state.relics.map((id) => RELIC_BY_ID[id].icon).join(" ")}` : ""}${relic ? ` Elite spoil: ${relic.icon} <b>${esc(relic.name)}</b> — ${esc(relic.text)}` : ""}</h2>
     <div class="draft-row">${draft.choices.map((id, i) =>
       cardHtml(makeCardInstance(id), { cls: "big", attrs: `data-action="draft-pick" data-index="${i}"`, hotkey: i + 1 })).join("")}</div>
     <div class="btn-row"><button class="big-btn ghost" data-action="draft-skip">Skip → +8 gold 🪙</button></div>
@@ -81,7 +81,7 @@ export function endHtml(state, won) {
     [state.turnsTaken, "TURNS"],
     [`${runMinutes(state)}m`, "RUN TIME"],
   ].map(([v, l]) => `<div class="summary-cell"><div class="sv">${v}</div><div class="sl">${l}</div></div>`).join("");
-  return `<div class="panel" style="width:920px;top:104px">
+  return `<div class="panel" style="width:920px;top:36px">
     <div style="display:flex;justify-content:center;gap:26px;align-items:flex-end">${pipArt()}${won ? bellTowerArt() : ""}</div>
     <h1>${won ? "🔔 The sun-letter is delivered!" : "💌 The letter falls in the meadow…"}</h1>
     <h2>${won

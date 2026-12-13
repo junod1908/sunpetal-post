@@ -16,16 +16,23 @@ TURN (E). M opens the route map. Every run is a branching road of battles,
 elites, rests, shops and odd little events that ends at the boss.
 
 **Systems:** energy / draw / discard / exhaust piles · enemy intents with
-exact numbers (attack, defend, buff, charge) · block, strength, weak,
-vulnerable, poison and burn · the Bloom Chain — play Strike + Skill + Power
-in one turn and the meadow blooms back, and the finisher type decides the
-bonus (Strike +6 damage, Skill +8 Block, Power +1 Energy and a draw), so
-type order is a decision · 36 cards including Bloom payoffs (Petal Relay,
-Second Bloom, Sunletter Surge) · draft 1 of 3 after every battle,
-upgrade or heal at rests, buy and remove cards at shops, relics from
-elites, seeded runs (`?seed=N`) and a run summary at the bell tower.
+exact numbers (attack, defend, buff, charge — and foes that numb your Power
+cards to break next turn's Bloom) · block, strength, weak, vulnerable,
+poison and burn · the Bloom Chain — play Strike + Skill + Power in one turn
+and the meadow blooms back; the finisher type pays a bonus (Strike +6
+damage, Skill +8 Block, Power +1 Energy and a draw) and the full ORDER of
+the three types names the Bloom with a second bonus (Sunburst, Petal Aegis,
+Dawn Relay, Thorn Finale, Rooted Bloom, Solar Lance), previewed live in the
+tracker · **weather** — every floor forecasts Sunny (Strikes +2), Rainy
+(Skills +3 Block, Poison ticks +1), Frosty (Blooms +4) or Windy (draw +1,
+enemy hits −1) on the map before you pick a room, and the numbers really
+bend · 39 cards including Bloom and weather payoffs (Petal Relay, Second
+Bloom, Rain Barrel, Gale Post) · draft 1 of 3 after every battle, upgrade or
+heal at rests, buy and remove cards at shops, relics from elites, seeded
+runs (`?seed=N`) and a run summary at the bell tower.
 
 Runs offline from `game/index.html`, no build step, no libraries.
-One job per file under `game/src/`: card/enemy/relic data, run state,
-map generation, battle rules, effects, draft and room logic, character
-art, battle/map/card rendering, HUD, sound, input and screenshot staging.
+One job per file under `game/src/`: card/enemy/relic data, weather forecast
+and rules, run state, map generation, battle rules, effects and Bloom
+orders, draft and room logic, character art, battle/map/card rendering,
+HUD, sound and input; styling lives in `game/style.css`.

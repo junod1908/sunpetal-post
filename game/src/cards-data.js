@@ -1,4 +1,4 @@
-// cards-data.js — the 36-card pool. fx is a list of [op, amount] the effects engine runs;
+// cards-data.js — the 39-card pool. fx is a list of [op, amount] the effects engine runs;
 // up overrides cost/fx/text when the card is upgraded at a rest tree.
 export const CARDS = [
   // --- starters & commons ---
@@ -113,6 +113,16 @@ export const CARDS = [
   { id: "second-bloom", name: "Second Bloom", cost: 0, type: "Skill", rarity: "Rare", icon: "🌷", target: "self",
     text: "If you Bloomed this turn, Bloom again. Exhaust.", fx: [["rebloom", 6]], exhaust: true,
     up: { text: "If you Bloomed this turn, Bloom again, +4. Exhaust.", fx: [["rebloom", 10]] } },
+  // --- weather cards: they pay off reading the forecast on the map ---
+  { id: "rain-barrel", name: "Rain Barrel", cost: 1, type: "Skill", rarity: "Uncommon", icon: "🛢️", target: "self",
+    text: "Gain 6 Block. In Rainy weather, gain 6 more.", fx: [["block", 6], ["blockIfRainy", 6]],
+    up: { text: "Gain 9 Block. In Rainy weather, gain 9 more.", fx: [["block", 9], ["blockIfRainy", 9]] } },
+  { id: "sunshower", name: "Sunshower", cost: 1, type: "Strike", rarity: "Uncommon", icon: "🌦️", target: "enemy",
+    text: "Deal 6 damage. In Rainy weather, apply 3 Poison.", fx: [["dmg", 6], ["poisonIfRainy", 3]],
+    up: { text: "Deal 8 damage. In Rainy weather, apply 4 Poison.", fx: [["dmg", 8], ["poisonIfRainy", 4]] } },
+  { id: "gale-post", name: "Gale Post", cost: 0, type: "Skill", rarity: "Rare", icon: "🪁", target: "self",
+    text: "Draw 2. In Windy weather, gain 1 Energy. Exhaust.", fx: [["draw", 2], ["energyIfWindy", 1]], exhaust: true,
+    up: { text: "Draw 3. In Windy weather, gain 1 Energy. Exhaust.", fx: [["draw", 3], ["energyIfWindy", 1]] } },
 ];
 export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 export const STARTER_DECK = ["sun-jab", "sun-jab", "sun-jab", "sun-jab", "petal-guard", "petal-guard", "bloom-ward", "spark-pollen", "honey-snare", "dawn-chorus"]; // two Powers: Bloom is a plan from battle 1, not a lucky draw

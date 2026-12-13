@@ -1,57 +1,33 @@
-// hud.js — the always-on route strip and status bar: where you are, where the boss waits.
-import { NODE_ICONS } from "./config.js";
-import { RELIC_BY_ID } from "./relics-data.js";
+// hud.js — the battle HUD bar: route pill (floor → boss), Pip's status, and the
+// big weather pill that states this floor's rule where the numbers change.
 import { isMuted } from "./audio.js";
 import { esc } from "./render-cards.js";
+import { weatherForFloor, weatherPillText } from "./weather.js";
 
-// Mini route: one column per floor, nodes stacked, roads drawn, boss at the far end.
-export function mapStripHtml(state) {
+// Compact route pill instead of a full strip: the branching map itself is one
+// keypress away (M), and the freed vertical space belongs to the fighters.
+export function routePillHtml(state) {
   const floors = state.map.length;
-  const pos = (node) => {
-    const row = state.map[node.floor];
-    const idx = row.indexOf(node);
-    const x = 26 + (node.floor / (floors - 1)) * 92; // percent-ish via px below
-    const y = row.length === 1 ? 28 : 9 + (idx / (row.length - 1)) * 38;
-    return { xPct: 2 + (node.floor / (floors - 1)) * 90, y, x };
-  };
-  let edges = "";
-  let nodes = "";
-  for (const row of state.map) for (const node of row) {
-    const a = pos(node);
-    for (const nextId of node.next) {
-      const target = state.map[node.floor + 1]?.find((n) => n.id === nextId);
-      if (!target) continue;
-      const b = pos(target);
-      const dxPct = b.xPct - a.xPct;
-      edges += `<div class="strip-edge" style="left:${a.xPct}%;top:${a.y}px;width:${dxPct}%;transform:rotate(${Math.atan2(b.y - a.y, dxPct * 9)}rad)"></div>`;
-    }
-  }
-  for (const row of state.map) for (const node of row) {
-    const p = pos(node);
-    const cls = node.type === "boss" ? "boss" : node.id === state.currentNodeId ? "here" : node.done ? "done" : "";
-    const icon = node.id === state.currentNodeId ? "🐝" : NODE_ICONS[node.type];
-    nodes += `<div class="strip-node ${cls}" style="left:${p.xPct}%;top:${p.y}px" title="Floor ${node.floor + 1}: ${node.type}">${icon}${node.type === "boss" ? '<span class="boss-tag">FROSTMOTH 🦋</span>' : ""}</div>`;
-  }
-  return `<div id="mapstrip">
-    <div class="route-label">🗺 ROUTE<small>FLOOR ${state.floor + 1} / ${floors}</small></div>
-    <div id="stripnodes">${edges}${nodes}</div>
-  </div>`;
+  const dots = state.map.map((_, f) =>
+    `<span class="route-dot${f < state.floor ? " done" : f === state.floor ? " here" : ""}"></span>`).join("");
+  return `<span class="hud-chip route" title="Route progress — press M for the full branching map">🗺 Floor ${state.floor + 1}/${floors} <span class="route-dots">${dots}</span> → 🦋 Frostmoth</span>`;
+}
+export function weatherPillHtml(state) {
+  const weather = state.battle && state.screen === "battle" ? state.battle.weather : weatherForFloor(state.seed, state.floor);
+  return `<span class="hud-chip weather ${weather}" title="This floor's weather bends the battle numbers">${esc(weatherPillText(weather))}</span>`;
 }
 export function hudBarHtml(state) {
-  const relics = state.relics.map((id) => {
-    const r = RELIC_BY_ID[id];
-    return `<div class="relic-chip" title="${esc(r.name)} — ${esc(r.text)}">${r.icon}</div>`;
-  }).join("");
   return `<div id="hudbar">
     <span class="title">🌻 Sunpetal Post</span>
+    ${routePillHtml(state)}
     <span class="hud-chip hp">❤️ Pip ${state.hp}/${state.maxHp}</span>
-    <span class="hud-chip gold">🪙 ${state.gold} gold</span>
+    <span class="hud-chip gold">🪙 ${state.gold}</span>
     <span class="hud-chip">🃏 Deck ${state.deck.length}</span>
-    <span class="relic-row">${relics}</span>
     <span class="spacer"></span>
+    ${weatherPillHtml(state)}
     <button class="hud-btn" data-action="toggle-map">🗺 MAP (M)</button>
-    <button class="hud-btn" data-action="toggle-mute">${isMuted() ? "🔇 SOUND OFF" : "🔊 SOUND ON"}</button>
-    <button class="hud-btn" data-action="new-run">↻ NEW RUN</button>
+    <button class="hud-btn" data-action="toggle-mute" title="Toggle sound">${isMuted() ? "🔇" : "🔊"}</button>
+    <button class="hud-btn" data-action="new-run">↻ NEW</button>
   </div>`;
 }
 export function bannerHtml(state) {

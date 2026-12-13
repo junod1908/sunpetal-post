@@ -6,6 +6,7 @@ import { pick, randInt, shuffle } from "./rng.js";
 import { hasRelic, say, addFloater } from "./state.js";
 import { applyCardFx, damageEnemy, damagePlayer, drawCards, enemyX, healPlayer, maybeBloom, previewEnemyHit, PIP_X } from "./effects.js";
 import { makeDraft } from "./draft.js";
+import { weatherForFloor, weatherDef, weatherFirstTurnDrawBonus, weatherPoisonTickBonus } from "./weather.js";
 import { sfx } from "./audio.js";
 
 export function makeEnemy(state, kind, floor, eliteBoost = false) {
@@ -33,8 +34,10 @@ export function startBattle(state, kind) {
   if (kind === "boss") kinds = ["frostmoth"];
   else if (kind === "elite") kinds = pick(state.rng, ELITE_POOL);
   else kinds = pick(state.rng, poolForFloor(floor));
+  const weather = weatherForFloor(state.seed, floor);
   state.battle = {
-    kind, turn: 1, busy: false, over: null,
+    kind, turn: 1, busy: false, over: null, weather,
+    powerFrozen: false, frozenNext: false, bloomOrderName: null,
     enemies: kinds.map((k) => makeEnemy(state, k, floor, kind === "elite")),
     hand: [], drawPile: shuffle(state.rng, state.deck), discard: [], exhaust: [],
     energy: CONFIG.baseEnergy + (hasRelic(state, "sun-seed") ? 1 : 0),
@@ -44,10 +47,11 @@ export function startBattle(state, kind) {
     weak: 0, vuln: 0, bloomBonus: 0, typesPlayed: [], bloomed: false,
     targetIdx: 0, pipFx: null, pipFxAt: 0,
   };
-  drawCards(state, CONFIG.drawPerTurn + (hasRelic(state, "swift-wings") ? 1 : 0));
+  drawCards(state, CONFIG.drawPerTurn + (hasRelic(state, "swift-wings") ? 1 : 0) + weatherFirstTurnDrawBonus(weather));
   state.screen = "battle";
   const names = state.battle.enemies.map((e) => e.name).join(" + ");
-  say(state, `Floor ${floor + 1}: ${names}. ${state.battle.enemies[0].blurb}`);
+  const w = weatherDef(weather);
+  say(state, `Floor ${floor + 1}: ${names}. ${w.icon} ${w.name} — ${w.longRule}.`);
 }
 export function cardCost(state, def) {
   return def.cost === "X" ? state.battle.energy : def.cost;
@@ -58,6 +62,7 @@ export function canPlay(state, handIndex) {
   const inst = b.hand[handIndex];
   if (!inst) return false;
   const def = cardDef(inst);
+  if (b.powerFrozen && def.type === "Power") return false; // numbed/frozen: no Bloom this turn
   return def.cost === "X" ? b.energy > 0 : b.energy >= def.cost;
 }
 export function playCard(state, handIndex) {
@@ -87,8 +92,8 @@ export function useTonic(state, slot) {
   if (!tonic || !b || b.busy || b.over || state.screen !== "battle") return false;
   state.tonics[slot] = null;
   if (tonic === "berry-tonic") healPlayer(state, 12);
-  if (tonic === "spark-tonic") { b.energy += 2; addFloater(state, "⚡ +2", 86, 520, "info"); }
-  if (tonic === "bark-tonic") { b.block += 12; addFloater(state, "🛡 +12", PIP_X, 290, "blocked"); }
+  if (tonic === "spark-tonic") { b.energy += 2; addFloater(state, "⚡ +2", 84, 548, "info"); }
+  if (tonic === "bark-tonic") { b.block += 12; addFloater(state, "🛡 +12", PIP_X, 262, "blocked"); }
   if (tonic === "sting-tonic") b.enemies.forEach((e, i) => { if (e.hp > 0) damageEnemy(state, i, 10); });
   sfx.pick();
   say(state, `Pip drinks a tonic.`);
@@ -140,7 +145,7 @@ export function endTurn(state) {
   setTimeout(() => {
     for (const i of queue) {
       const e = b.enemies[i];
-      if (e.poison > 0 && e.hp > 0) { damageEnemy(state, i, e.poison, { ignoreBlock: true }); e.poison = Math.max(0, e.poison - 1); }
+      if (e.poison > 0 && e.hp > 0) { damageEnemy(state, i, e.poison + weatherPoisonTickBonus(b.weather), { ignoreBlock: true }); e.poison = Math.max(0, e.poison - 1); }
       if (e.burn > 0 && e.hp > 0) { damageEnemy(state, i, e.burn, { ignoreBlock: true }); e.burn = Math.floor(e.burn / 2); }
       e.block = 0;
     }
@@ -161,10 +166,17 @@ function actNext(state, queue, step) {
   if (enemy.hp > 0) {
     const intent = enemy.intent;
     if (intent.kind === "attack") damagePlayer(state, previewEnemyHit(state, enemy), enemy.name);
-    else if (intent.kind === "defend") { enemy.block += intent.amount; addFloater(state, `🛡 +${intent.amount}`, enemyX(queue[step], b.enemies.length), 300, "blocked"); sfx.block(); }
-    else if (intent.kind === "buff") { enemy.str += intent.amount; addFloater(state, `💪 +${intent.amount} STR`, enemyX(queue[step], b.enemies.length), 300, "info"); }
+    else if (intent.kind === "defend") { enemy.block += intent.amount; addFloater(state, `🛡 +${intent.amount}`, enemyX(queue[step], b.enemies.length), 272, "blocked"); sfx.block(); }
+    else if (intent.kind === "buff") { enemy.str += intent.amount; addFloater(state, `💪 +${intent.amount} STR`, enemyX(queue[step], b.enemies.length), 272, "info"); }
     else if (intent.kind === "debuff") { b.weak += intent.amount; b.debuffFresh = true; if (intent.amount >= 2) b.vuln += 1; addFloater(state, `🍯 Weak ${intent.amount}`, PIP_X, 300, "info"); }
-    else if (intent.kind === "charge") { enemy.block += 6; addFloater(state, "❄ gathering frost…", enemyX(queue[step], b.enemies.length), 300, "info"); }
+    else if (intent.kind === "charge") { enemy.block += 6; addFloater(state, "❄ gathering frost…", enemyX(queue[step], b.enemies.length), 272, "info"); }
+    else if (intent.kind === "freeze") {
+      // The anti-Bloom intent: Pip's Power cards are frozen for the next turn,
+      // so a Bloom planned for that turn has to happen now or not at all.
+      b.frozenNext = true;
+      addFloater(state, "❄ Powers frozen!", PIP_X, 240, "info");
+      say(state, `${enemy.name} freezes Pip's Power cards for next turn — no Bloom!`);
+    }
     // Boss phase two: below half HP the Frostmoth stops playing nice.
     if (enemy.boss && !enemy.phase2 && enemy.hp <= enemy.maxHp / 2) {
       enemy.phase2 = true; enemy.str += 2;
@@ -190,7 +202,9 @@ function finishEnemyTurn(state) {
   b.turn += 1;
   b.block = 0;
   b.energy = b.maxEnergy;
-  b.typesPlayed = []; b.bloomed = false;
+  b.typesPlayed = []; b.bloomed = false; b.bloomOrderName = null;
+  b.powerFrozen = !!b.frozenNext; b.frozenNext = false;
+  if (b.powerFrozen) say(state, "Pip's Power cards are frozen this turn — the Bloom must wait.");
   drawCards(state, CONFIG.drawPerTurn + (hasRelic(state, "swift-wings") ? 1 : 0));
   b.busy = false;
   say(state, `Turn ${b.turn}: Pip draws a fresh hand.`);

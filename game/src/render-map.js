@@ -1,12 +1,14 @@
-// render-map.js — the full branching route: pick the next room, see the road to the boss.
+// render-map.js — the full branching route: pick the next room, read each
+// floor's weather forecast badge, and see the road to the Frostmoth.
 import { NODE_ICONS, NODE_LABELS } from "./config.js";
 import { reachableFrom } from "./map-gen.js";
 import { bellTowerArt } from "./characters.js";
+import { weatherDef, weatherForNode } from "./weather.js";
 
 function nodePos(node, floors) {
   return {
-    x: 90 + (node.floor / (floors - 1)) * 1030,
-    y: 150 + node.x * 400,
+    x: 96 + (node.floor / (floors - 1)) * 1024,
+    y: 196 + node.x * 404,
   };
 }
 export function fullMapHtml(state, picking) {
@@ -33,15 +35,17 @@ export function fullMapHtml(state, picking) {
     const cls = [node.type === "boss" ? "boss" : "", isHere ? "here" : node.done ? "done" : "", canPick ? "pickable" : "", !canPick && !node.done && !isHere ? "dim" : ""].join(" ");
     const icon = isHere ? "🐝" : NODE_ICONS[node.type];
     const label = node.type === "boss" ? "FROSTMOTH" : NODE_LABELS[node.type];
-    nodes += `<div class="map-node ${cls}" style="left:${p.x}px;top:${p.y}px" ${canPick ? `data-action="pick-node" data-id="${node.id}"` : ""} title="Floor ${node.floor + 1}: ${label}">${icon}<span class="mlbl">${label}</span></div>`;
+    const weather = weatherDef(weatherForNode(state, node));
+    nodes += `<div class="map-node ${cls}" style="left:${p.x}px;top:${p.y}px" ${canPick ? `data-action="pick-node" data-id="${node.id}"` : ""} title="Floor ${node.floor + 1}: ${label} — ${weather.icon} ${weather.name}: ${weather.longRule}">${icon}<span class="mlbl">${label}</span><span class="wx-badge ${weather.id}" title="${weather.name}: ${weather.longRule}">${weather.icon}</span></div>`;
   }
   const heading = picking ? "🗺 Choose Pip's next room" : "🗺 The road to the bell tower";
+  const legend = "Forecast badges: ☀ Sunny Strikes +2 · 🌧 Rainy Skills +3 Block · ❄ Frosty Blooms +4 · 💨 Windy draw +1, hits −1";
   const sub = picking
-    ? "Glowing rooms are reachable. ⚔ Battle · 👑 Elite (relic!) · 🌳 Rest · 🧺 Shop · ❓ Event · 🦋 Boss"
-    : "You are the bee. The Frostmoth waits at the tower. Press M or MAP to return.";
+    ? `Glowing rooms are reachable. ⚔ Battle · 👑 Elite (relic!) · 🌳 Rest · 🧺 Shop · ❓ Event · 🦋 Boss<br>${legend}`
+    : `You are the bee. The Frostmoth waits at the tower. Press M or MAP to return.<br>${legend}`;
   return `<div id="fullmap">
     <h1>${heading}</h1><h2>${sub}</h2>
-    <div style="position:absolute;right:6px;top:120px;opacity:.95">${bellTowerArt()}</div>
+    <div style="position:absolute;right:10px;top:128px;opacity:.95">${bellTowerArt()}</div>
     ${edges}${nodes}
     ${picking ? "" : '<div class="btn-row" style="position:absolute;left:0;right:0;bottom:18px"><button class="big-btn" data-action="toggle-map">← BACK</button></div>'}
   </div>`;
